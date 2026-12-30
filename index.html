@@ -28,12 +28,14 @@ button:hover:not(:disabled){opacity:.9}
 button.secondary{background:#fff;color:var(--blue)}
 button.danger{background:#a83b3b;border-color:#a83b3b}
 button:disabled{opacity:.45;cursor:not-allowed}
-#seatGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
-.seat{min-height:68px;border:1px solid #b8c9dc;background:#edf4fc;color:#244d76;border-radius:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px}
-.seat small{font-size:11px;font-weight:400}
-.seat.occupied{background:#f1f2f4;border-color:#d4d8de;color:#7b8490;cursor:default}
+.seat-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.seat{min-height:72px;border:1px solid #b8c9dc;background:#edf4fc;color:#244d76;border-radius:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:6px 4px}
+.seat small{font-size:11px;font-weight:600}
+.seat span.sub-time{font-size:10px;opacity:.85}
+.seat.occupied{background:#f1f2f4;border-color:#d4d8de;color:#6b7280;cursor:default}
 .seat.mine{background:var(--green);border:2px solid #39935a;color:#21643a}
 .seat.selected{outline:3px solid #83b7ed;background:#dbeafe}
+.seat.preview{cursor:default}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:12px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
 .hidden{display:none!important}
@@ -41,7 +43,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .warning{background:var(--yellow)}
 .success{background:var(--green)}
 .error{background:var(--red);color:#8f2424}
-#loginArea{max-width:520px;margin:30px auto}
+#loginBox{max-width:560px;margin:0 auto 18px}
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .formgrid label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
 .formgrid input{width:100%}
@@ -58,7 +60,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 .sync-dot.offline{background:#f87171}
 @media(max-width:600px){
   header h1{font-size:20px}
-  #seatGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .seat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
   .stats{gap:6px}
   .stat strong{font-size:20px}
   .formgrid{grid-template-columns:1fr}
@@ -75,21 +77,49 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </header>
 
 <main>
-<section id="loginArea" class="panel">
-  <h2>주민 로그인</h2>
-  <p class="muted">최초 이용 시 이름·동호수·휴대폰 번호·비밀번호를 입력해 계정을 등록하고, 이후 같은 정보로 로그인하세요.</p>
-  <div class="formgrid">
-    <div><label for="userName">이름</label><input id="userName" placeholder="홍길동" autocomplete="name"></div>
-    <div><label for="unit">동·호수</label><input id="unit" placeholder="예: 101동 1203호"></div>
-    <div><label for="phone">휴대폰 번호</label><input id="phone" type="tel" placeholder="010-1234-5678" maxlength="13" autocomplete="tel"></div>
-    <div><label for="residentPassword">비밀번호</label><input id="residentPassword" type="password" placeholder="비밀번호 6자 이상" autocomplete="current-password"></div>
+<section id="loginArea">
+  <div id="loginBox" class="panel">
+    <h2>주민 로그인</h2>
+    <p class="muted">최초 이용 시 이름·동호수·휴대폰 번호·비밀번호를 입력해 계정을 등록하고, 이후 같은 정보로 로그인하세요.</p>
+    <div class="formgrid">
+      <div><label for="userName">이름</label><input id="userName" placeholder="홍길동" autocomplete="name"></div>
+      <div><label for="unit">동·호수</label><input id="unit" placeholder="예: 101동 1203호"></div>
+      <div><label for="phone">휴대폰 번호</label><input id="phone" type="tel" placeholder="010-1234-5678" maxlength="13" autocomplete="tel"></div>
+      <div><label for="residentPassword">비밀번호</label><input id="residentPassword" type="password" placeholder="비밀번호 6자 이상" autocomplete="current-password"></div>
+    </div>
+    <div class="row" style="margin-top:13px">
+      <button id="loginBtn">주민 로그인 / 계정 등록</button>
+      <button class="secondary" id="adminEntryBtn">관리자 로그인</button>
+    </div>
+    <div id="configAlert" class="notice error hidden"></div>
+    <div class="notice warning">주민은 이름·동호수·휴대폰 번호와 비밀번호로 로그인하고, 관리자는 별도 관리자 로그인으로 접속합니다. <b>월 1회만 예약 가능하며, 예약 후에는 취소하더라도 다음 달 21일부터 재예약할 수 있습니다.</b></div>
   </div>
-  <div class="row" style="margin-top:13px">
-    <button id="loginBtn">주민 로그인 / 계정 등록</button>
-    <button class="secondary" id="adminEntryBtn">관리자 로그인</button>
+
+  <!-- 로그인 전 실시간 좌석 현황 미리보기 패널 -->
+  <div class="panel">
+    <div class="row between">
+      <div>
+        <h2 style="margin-bottom:4px">실시간 좌석 현황</h2>
+        <span class="muted">로그인 전에도 날짜·시간별 좌석 예약 상태를 확인할 수 있습니다. (좌석 선택 및 예약은 로그인 후 가능)</span>
+      </div>
+      <button class="secondary" id="previewRefreshBtn">새로고침</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <label>조회 날짜 <input type="date" id="previewDate"></label>
+      <label>시작 시간 <select id="previewStartTime"></select></label>
+      <label>종료 시간 <select id="previewEndTime"></select></label>
+    </div>
+    <div class="stats">
+      <div class="stat"><strong id="previewAvailableCount">41</strong><span>예약 가능</span></div>
+      <div class="stat"><strong id="previewOccupiedCount">0</strong><span>예약 완료</span></div>
+      <div class="stat"><strong>41</strong><span>전체 좌석</span></div>
+    </div>
+    <div id="previewSeatGrid" class="seat-grid" style="margin-top:13px"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:#edf4fc;border:1px solid #b8c9dc"></i>예약 가능</span>
+      <span><i class="dot" style="background:#f1f2f4;border:1px solid #d4d8de"></i>예약 확인 (예약 완료)</span>
+    </div>
   </div>
-  <div id="configAlert" class="notice error hidden"></div>
-  <div class="notice warning">주민은 이름·동호수·휴대폰 번호와 비밀번호로 로그인하고, 관리자는 별도 관리자 로그인으로 접속합니다. <b>월 1회만 예약 가능하며, 예약 후에는 취소하더라도 다음 달 21일부터 재예약할 수 있습니다.</b></div>
 </section>
 
 <section id="appArea" class="hidden">
@@ -115,10 +145,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
       <div class="stat"><strong>41</strong><span>전체 좌석</span></div>
     </div>
     <div class="row between"><h2 style="margin:0">좌석 배치도</h2><span class="muted">좌석을 선택한 뒤 예약하기를 누르세요.</span></div>
-    <div id="seatGrid" style="margin-top:13px"></div>
+    <div id="seatGrid" class="seat-grid" style="margin-top:13px"></div>
     <div class="legend">
       <span><i class="dot" style="background:#edf4fc;border:1px solid #b8c9dc"></i>예약 가능</span>
-      <span><i class="dot" style="background:#f1f2f4;border:1px solid #d4d8de"></i>예약 완료</span>
+      <span><i class="dot" style="background:#f1f2f4;border:1px solid #d4d8de"></i>예약 확인 (예약 완료)</span>
       <span><i class="dot" style="background:#dff3e6;border:1px solid #39935a"></i>내 예약</span>
     </div>
     <div class="row between" style="margin-top:16px">
@@ -170,12 +200,10 @@ const today = () => {
 let dbCache = { users: {}, bookings: {}, adminPw: 'admin1234' };
 let current = null, selected = null, adminOK = false;
 
-// DB URL 설정 확인
 function isConfigured() {
   return DB_URL && DB_URL.startsWith("https://") && !DB_URL.includes("여기에_");
 }
 
-// 서버 데이터 전체 동기화 (REST API 사용으로 별도 SDK 충돌 없음)
 async function syncFromServer() {
   if (!isConfigured()) {
     $('syncDot').classList.add('offline');
@@ -220,7 +248,6 @@ async function dbDelete(path) {
 
 const getBookingsList = () => Object.values(dbCache.bookings || {});
 
-// 휴대폰 번호 자동 하이픈 포맷팅
 function formatPhone(val) {
   const num = val.replace(/\D/g, '').slice(0, 11);
   if (num.length < 4) return num;
@@ -230,14 +257,12 @@ function formatPhone(val) {
 }
 $('phone').addEventListener('input', e => { e.target.value = formatPhone(e.target.value); });
 
-// 다음 달 21일 계산
 function getNextMonth21st(dateStr) {
   const [y, m] = dateStr.split('-').map(Number);
   const nextMonthDate = new Date(y, m, 21);
   return `${nextMonthDate.getFullYear()}-${String(nextMonthDate.getMonth() + 1).padStart(2, '0')}-21`;
 }
 
-// 현재 사용자의 재예약 가능일 조회
 function getUserNextAvailableDate() {
   if (!current || current.key === '__admin__') return null;
   const mine = getBookingsList().filter(b => b.userKey === current.key);
@@ -279,14 +304,17 @@ function syncDateInputConstraints() {
   if ($('useDate').value < minAllowedDate) $('useDate').value = minAllowedDate;
 }
 
-// 초기 날짜 및 시간 옵션 세팅
+// 날짜 및 시간 옵션 초기화 (로그인 전/후 모두 세팅)
 $('useDate').min = today();
 $('useDate').value = today();
+$('previewDate').min = today();
+$('previewDate').value = today();
+
 for (let h = 6; h <= 23; h++) {
   for (const m of ['00', '30']) {
     if (h === 23 && m === '30') continue;
     const v = `${String(h).padStart(2, '0')}:${m}`;
-    for (const id of ['startTime', 'endTime']) {
+    for (const id of ['startTime', 'endTime', 'previewStartTime', 'previewEndTime']) {
       const o = document.createElement('option');
       o.value = v;
       o.textContent = v;
@@ -296,6 +324,65 @@ for (let h = 6; h <= 23; h++) {
 }
 $('startTime').value = '09:00';
 $('endTime').value = '18:00';
+$('previewStartTime').value = '09:00';
+$('previewEndTime').value = '18:00';
+
+function rangeValid(startId = 'startTime', endId = 'endTime') {
+  return $(startId).value < $(endId).value;
+}
+function overlaps(a, b) {
+  return a.start < b.end && b.start < a.end;
+}
+
+function getOverlappingBookings(targetDate, startVal, endVal) {
+  const targetRange = { start: startVal, end: endVal };
+  return getBookingsList().filter(b =>
+    b.date === targetDate &&
+    b.status !== 'cancelled' &&
+    overlaps(targetRange, b)
+  );
+}
+
+// 로그인 화면 실시간 좌석 현황 렌더링
+function renderPreview() {
+  const targetDate = $('previewDate').value;
+  const startVal = $('previewStartTime').value;
+  const endVal = $('previewEndTime').value;
+  const occupiedList = startVal < endVal ? getOverlappingBookings(targetDate, startVal, endVal) : [];
+
+  $('previewSeatGrid').innerHTML = '';
+  for (let n = 1; n <= 41; n++) {
+    const seat = occupiedList.find(b => b.seat === n);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'seat preview' + (seat ? ' occupied' : '');
+    btn.innerHTML = seat
+      ? `<b>${String(n).padStart(2, '0')}번</b><small>예약 확인</small><span class="sub-time">${seat.start}~${seat.end}</span>`
+      : `<b>${String(n).padStart(2, '0')}번</b><small>예약 가능</small>`;
+    btn.onclick = () => {
+      if (seat) {
+        alert(`${n}번 좌석은 ${seat.start}~${seat.end} 시간대에 이미 예약되어 있습니다.`);
+      } else {
+        alert('좌석 예약을 진행하려면 먼저 위쪽에서 주민 로그인을 해주세요.');
+        $('userName').focus();
+      }
+    };
+    $('previewSeatGrid').append(btn);
+  }
+
+  $('previewAvailableCount').textContent = 41 - occupiedList.length;
+  $('previewOccupiedCount').textContent = occupiedList.length;
+}
+
+$('previewDate').onchange = async () => { await syncFromServer(); renderPreview(); };
+$('previewStartTime').onchange = renderPreview;
+$('previewEndTime').onchange = renderPreview;
+$('previewRefreshBtn').onclick = async () => {
+  $('previewRefreshBtn').disabled = true;
+  await syncFromServer();
+  renderPreview();
+  $('previewRefreshBtn').disabled = false;
+};
 
 // 주민 로그인 / 등록
 $('loginBtn').onclick = async () => {
@@ -328,6 +415,12 @@ $('loginBtn').onclick = async () => {
     if (users[key].phone && users[key].phone !== phone) { alert('등록된 휴대폰 번호와 일치하지 않습니다.'); return; }
   }
   current = { key, ...dbCache.users[key] };
+
+  // 로그인 화면에서 조회하던 날짜·시간을 예약 화면에 그대로 이어받기
+  $('useDate').value = $('previewDate').value;
+  $('startTime').value = $('previewStartTime').value;
+  $('endTime').value = $('previewEndTime').value;
+
   enterApp(false);
 };
 
@@ -354,7 +447,7 @@ $('adminEntryBtn').onclick = async () => {
   enterApp(true);
 };
 
-$('logoutBtn').onclick = () => {
+$('logoutBtn').onclick = async () => {
   current = null; selected = null; adminOK = false;
   $('appArea').classList.add('hidden');
   $('loginArea').classList.remove('hidden');
@@ -363,6 +456,8 @@ $('logoutBtn').onclick = () => {
   $('adminPanel').classList.add('hidden');
   $('useDate').min = today();
   $('useDate').value = today();
+  await syncFromServer();
+  renderPreview();
 };
 
 $('refreshBtn').onclick = async () => {
@@ -373,24 +468,13 @@ $('refreshBtn').onclick = async () => {
   $('refreshBtn').disabled = false;
 };
 
-function rangeValid() { return $('startTime').value < $('endTime').value; }
-function overlaps(a, b) { return a.start < b.end && b.start < a.end; }
-
-// 선택한 날짜 및 시간대에 겹치는 유효 예약 조회
-function overlappingBookingsForSelection() {
-  const targetDate = $('useDate').value;
-  const targetRange = { start: $('startTime').value, end: $('endTime').value };
-  return getBookingsList().filter(b =>
-    b.date === targetDate &&
-    b.status !== 'cancelled' &&
-    overlaps(targetRange, b)
-  );
-}
-
+// 로그인 후 예약 화면 좌석 배치도 렌더링
 function render() {
   syncDateInputConstraints();
   selected = null;
-  const occupiedList = overlappingBookingsForSelection();
+  const occupiedList = rangeValid()
+    ? getOverlappingBookings($('useDate').value, $('startTime').value, $('endTime').value)
+    : [];
   $('seatGrid').innerHTML = '';
 
   const eligibility = checkUserEligibility($('useDate').value);
@@ -407,13 +491,15 @@ function render() {
     const mine = seat && seat.userKey === current.key;
     const btn = document.createElement('button');
     btn.className = 'seat' + (seat ? ' occupied' : '') + (mine ? ' mine' : '');
-    btn.innerHTML = `<b>${String(n).padStart(2, '0')}번</b><small>${seat ? (mine ? '내 예약' : `${seat.start}~${seat.end}`) : '예약 가능'}</small>`;
+    btn.innerHTML = seat
+      ? `<b>${String(n).padStart(2, '0')}번</b><small>${mine ? '내 예약' : '예약 확인'}</small><span class="sub-time">${seat.start}~${seat.end}</span>`
+      : `<b>${String(n).padStart(2, '0')}번</b><small>예약 가능</small>`;
     if (!seat) {
       btn.onclick = () => {
         if (!eligibility.allowed) { alert(eligibility.reason); return; }
         if (!rangeValid()) { alert('종료 시간은 시작 시간보다 늦어야 합니다.'); return; }
         selected = n;
-        document.querySelectorAll('.seat').forEach(x => x.classList.remove('selected'));
+        document.querySelectorAll('#seatGrid .seat').forEach(x => x.classList.remove('selected'));
         btn.classList.add('selected');
         $('selectionText').textContent = `${n}번 좌석 선택됨 · ${$('startTime').value}~${$('endTime').value}`;
         $('reserveBtn').disabled = false;
@@ -429,7 +515,6 @@ function render() {
   if (!$('adminPanel').classList.contains('hidden') && adminOK) renderAdmin();
 }
 
-// 좌석 예약 확정 (동시 예약 방지를 위해 직전 최신 데이터 재조회)
 $('reserveBtn').onclick = async () => {
   if (!selected) return;
   if (!rangeValid()) { alert('종료 시간은 시작 시간보다 늦어야 합니다.'); return; }
@@ -621,8 +706,11 @@ $('exportBtn').onclick = () => {
   URL.revokeObjectURL(a.href);
 };
 
-// 초기 로드 시 서버 상태 확인
-syncFromServer();
+// 초기 로드 시 서버 동기화 후 로그인 전 좌석 배치도 렌더링
+(async () => {
+  await syncFromServer();
+  renderPreview();
+})();
 </script>
 </body>
 </html>
