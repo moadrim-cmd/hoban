@@ -7,116 +7,147 @@
 <style>
 :root{--navy:#173b60;--blue:#2867a8;--bg:#f3f6fa;--line:#dce3eb;--text:#203044;--muted:#687789;--green:#dff3e6;--red:#fbe5e5;--yellow:#fff2cf}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,"Malgun Gothic",sans-serif}
-header{background:linear-gradient(120deg,#173b60,#2867a8);color:#fff;padding:24px max(18px,calc((100% - 1080px)/2))}
-header h1{margin:0 0 7px;font-size:24px}
-header p{margin:0;color:#dceafa;font-size:14px}
-main{max-width:1080px;margin:22px auto;padding:0 16px}
-.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #18324b0a}
-.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,"Malgun Gothic",sans-serif;min-height:100dvh;display:flex;flex-direction:column}
+header{background:linear-gradient(120deg,#173b60,#2867a8);color:#fff;padding:12px max(18px,calc((100% - 1280px)/2));display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{margin:0;font-size:20px}
+header p{margin:2px 0 0;color:#dceafa;font-size:12px}
+main{max-width:1280px;width:100%;margin:12px auto;padding:0 16px;flex:1;display:flex;flex-direction:column;justify-content:center}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;box-shadow:0 3px 12px #18324b0a}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .between{justify-content:space-between}
-h2{font-size:18px;margin:0 0 14px}
-.muted{color:var(--muted);font-size:13px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}
-.stat{background:#f6f8fb;border-radius:10px;padding:12px}
-.stat strong{display:block;font-size:24px}
+h2{font-size:16px;margin:0 0 8px}
+.muted{color:var(--muted);font-size:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stat{background:#f6f8fb;border-radius:8px;padding:7px 12px;display:flex;align-items:baseline;justify-content:space-between}
+.stat strong{font-size:20px}
 .stat span{font-size:12px;color:var(--muted)}
-input,select,button{font:inherit;border-radius:8px;padding:10px 12px;border:1px solid #cbd5e1;background:#fff;color:var(--text)}
+input,select,button{font:inherit;font-size:13px;border-radius:7px;padding:7px 10px;border:1px solid #cbd5e1;background:#fff;color:var(--text)}
 input,select{min-width:0}
 button{cursor:pointer;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;transition:opacity .15s}
 button:hover:not(:disabled){opacity:.9}
 button.secondary{background:#fff;color:var(--blue)}
 button.danger{background:#a83b3b;border-color:#a83b3b}
 button:disabled{opacity:.45;cursor:not-allowed}
-.seat-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
-.seat{min-height:72px;border:1px solid #b8c9dc;background:#edf4fc;color:#244d76;border-radius:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:6px 4px}
-.seat small{font-size:11px;font-weight:600}
-.seat span.sub-time{font-size:10px;opacity:.85}
+
+/* 좌석 그리드 9열 배치 + 예약 가능 좌석 진한 청색 */
+.seat-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.seat{min-height:50px;border:1px solid #102a45;background:#173b60;color:#ffffff;border-radius:8px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;padding:4px 2px}
+.seat b{font-size:12px}
+.seat small{font-size:10px;font-weight:600;color:#dceafa}
+.seat span.sub-time{font-size:9px;opacity:.85;letter-spacing:-0.3px}
 .seat.occupied{background:#f1f2f4;border-color:#d4d8de;color:#6b7280;cursor:default}
+.seat.occupied small{color:#6b7280}
 .seat.mine{background:var(--green);border:2px solid #39935a;color:#21643a}
-.seat.selected{outline:3px solid #83b7ed;background:#dbeafe}
+.seat.mine small{color:#21643a}
+.seat.selected{outline:3px solid #facc15;background:#2867a8;border-color:#2867a8;color:#ffffff}
+.seat.selected small{color:#ffffff}
 .seat.preview{cursor:default}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:12px}
-.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:8px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
 .hidden{display:none!important}
-.notice{padding:11px 13px;border-radius:9px;background:#eef5fc;font-size:13px;margin:10px 0;line-height:1.5}
+.notice{padding:8px 10px;border-radius:8px;background:#eef5fc;font-size:11.5px;margin:8px 0;line-height:1.4}
 .warning{background:var(--yellow)}
 .success{background:var(--green)}
 .error{background:var(--red);color:#8f2424}
-#loginBox{max-width:560px;margin:0 auto 18px}
-.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.formgrid label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+
+/* 로그인 영역 좌우 2단 배치 */
+#loginArea{display:grid;grid-template-columns:340px 1fr;gap:14px;align-items:stretch}
+#loginBox{width:100%;margin:0;display:flex;flex-direction:column;justify-content:space-between}
+#previewPanel{width:100%;margin:0;display:flex;flex-direction:column;justify-content:space-between}
+.formgrid{display:grid;grid-template-columns:1fr;gap:8px;margin-top:6px}
+.formgrid label{font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px}
 .formgrid input{width:100%}
+.login-actions{display:flex;gap:8px;margin-top:10px}
+.login-actions button{flex:1;padding:9px 8px}
+
 table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--line)}
+th,td{text-align:left;padding:8px 7px;border-bottom:1px solid var(--line)}
 th{color:var(--muted)}
 .table-wrap{overflow-x:auto}
-footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:6px 12px 10px}
 .badge{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:600}
 .badge.active{background:#dff3e6;color:#21643a}
 .badge.cancelled{background:#fbe5e5;color:#a83b3b}
-.sync-bar{font-size:12px;color:#dceafa;margin-top:6px;display:flex;align-items:center;gap:6px}
+.sync-bar{font-size:12px;color:#dceafa;display:flex;align-items:center;gap:6px;background:#ffffff14;padding:5px 10px;border-radius:20px}
 .sync-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;display:inline-block}
 .sync-dot.offline{background:#f87171}
+
+@media(max-width:980px){
+  body{min-height:auto;display:block}
+  main{display:block;margin:14px auto}
+  #loginArea{grid-template-columns:1fr}
+  .formgrid{grid-template-columns:1fr 1fr}
+  .seat-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
 @media(max-width:600px){
-  header h1{font-size:20px}
+  header h1{font-size:18px}
   .seat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .stats{gap:6px}
-  .stat strong{font-size:20px}
+  .stat{flex-direction:column;align-items:flex-start;gap:2px}
+  .stat strong{font-size:18px}
   .formgrid{grid-template-columns:1fr}
-  main{margin-top:14px}
-  .panel{padding:14px}
+  .login-actions{flex-direction:column}
+  .panel{padding:12px}
 }
 </style>
 </head>
 <body>
 <header>
-  <h1>청라14단지호반베르디움아파트 독서실</h1>
-  <p>주민 전용 좌석 예약 시스템 · 41석</p>
+  <div>
+    <h1>청라14단지호반베르디움아파트 독서실</h1>
+    <p>주민 전용 좌석 예약 시스템 · 전체 41석</p>
+  </div>
   <div class="sync-bar"><span id="syncDot" class="sync-dot"></span><span id="syncStatus">서버 연결 확인 중...</span></div>
 </header>
 
 <main>
 <section id="loginArea">
+  <!-- 왼쪽: 주민 로그인 창 -->
   <div id="loginBox" class="panel">
-    <h2>주민 로그인</h2>
-    <p class="muted">최초 이용 시 이름·동호수·휴대폰 번호·비밀번호를 입력해 계정을 등록하고, 이후 같은 정보로 로그인하세요.</p>
-    <div class="formgrid">
-      <div><label for="userName">이름</label><input id="userName" placeholder="홍길동" autocomplete="name"></div>
-      <div><label for="unit">동·호수</label><input id="unit" placeholder="예: 101동 1203호"></div>
-      <div><label for="phone">휴대폰 번호</label><input id="phone" type="tel" placeholder="010-1234-5678" maxlength="13" autocomplete="tel"></div>
-      <div><label for="residentPassword">비밀번호</label><input id="residentPassword" type="password" placeholder="비밀번호 6자 이상" autocomplete="current-password"></div>
+    <div>
+      <h2>주민 로그인</h2>
+      <p class="muted" style="margin:0 0 8px;line-height:1.4">최초 이용 시 정보를 입력해 계정을 등록하고, 이후 같은 정보로 로그인하세요.</p>
+      <div class="formgrid">
+        <div><label for="userName">이름</label><input id="userName" placeholder="홍길동" autocomplete="name"></div>
+        <div><label for="unit">동·호수</label><input id="unit" placeholder="예: 101동 1203호"></div>
+        <div><label for="phone">휴대폰 번호</label><input id="phone" type="tel" placeholder="010-1234-5678" maxlength="13" autocomplete="tel"></div>
+        <div><label for="residentPassword">비밀번호</label><input id="residentPassword" type="password" placeholder="비밀번호 6자 이상" autocomplete="current-password"></div>
+      </div>
+      <div class="login-actions">
+        <button id="loginBtn">주민 로그인 / 등록</button>
+        <button class="secondary" id="adminEntryBtn">관리자 로그인</button>
+      </div>
+      <div id="configAlert" class="notice error hidden"></div>
     </div>
-    <div class="row" style="margin-top:13px">
-      <button id="loginBtn">주민 로그인 / 계정 등록</button>
-      <button class="secondary" id="adminEntryBtn">관리자 로그인</button>
+    <div class="notice warning" style="margin:10px 0 0">
+      <b>월 1회만 예약 가능</b>하며, 예약 후에는 취소하더라도 <b>다음 달 21일</b>부터 재예약할 수 있습니다.
     </div>
-    <div id="configAlert" class="notice error hidden"></div>
-    <div class="notice warning">주민은 이름·동호수·휴대폰 번호와 비밀번호로 로그인하고, 관리자는 별도 관리자 로그인으로 접속합니다. <b>월 1회만 예약 가능하며, 예약 후에는 취소하더라도 다음 달 21일부터 재예약할 수 있습니다.</b></div>
   </div>
 
-  <!-- 로그인 전 실시간 좌석 현황 미리보기 패널 -->
-  <div class="panel">
-    <div class="row between">
-      <div>
-        <h2 style="margin-bottom:4px">실시간 좌석 현황</h2>
-        <span class="muted">로그인 전에도 날짜·시간별 좌석 예약 상태를 확인할 수 있습니다. (좌석 선택 및 예약은 로그인 후 가능)</span>
+  <!-- 오른쪽: 로그인 전 실시간 좌석 현황 미리보기 패널 -->
+  <div id="previewPanel" class="panel">
+    <div>
+      <div class="row between">
+        <div>
+          <h2 style="margin-bottom:2px">실시간 좌석 현황</h2>
+          <span class="muted">로그인 전에도 날짜·시간별 좌석 상태를 확인할 수 있습니다. (예약은 좌측 로그인 후 가능)</span>
+        </div>
+        <div class="row" style="gap:8px">
+          <label class="muted">날짜 <input type="date" id="previewDate"></label>
+          <label class="muted">시작 <select id="previewStartTime"></select></label>
+          <label class="muted">종료 <select id="previewEndTime"></select></label>
+          <button class="secondary" id="previewRefreshBtn">새로고침</button>
+        </div>
       </div>
-      <button class="secondary" id="previewRefreshBtn">새로고침</button>
+      <div class="stats">
+        <div class="stat"><span>예약 가능</span><strong id="previewAvailableCount" style="color:#173b60">41</strong></div>
+        <div class="stat"><span>예약 완료</span><strong id="previewOccupiedCount">0</strong></div>
+        <div class="stat"><span>전체 좌석</span><strong>41</strong></div>
+      </div>
+      <div id="previewSeatGrid" class="seat-grid"></div>
     </div>
-    <div class="row" style="margin-top:14px">
-      <label>조회 날짜 <input type="date" id="previewDate"></label>
-      <label>시작 시간 <select id="previewStartTime"></select></label>
-      <label>종료 시간 <select id="previewEndTime"></select></label>
-    </div>
-    <div class="stats">
-      <div class="stat"><strong id="previewAvailableCount">41</strong><span>예약 가능</span></div>
-      <div class="stat"><strong id="previewOccupiedCount">0</strong><span>예약 완료</span></div>
-      <div class="stat"><strong>41</strong><span>전체 좌석</span></div>
-    </div>
-    <div id="previewSeatGrid" class="seat-grid" style="margin-top:13px"></div>
     <div class="legend">
-      <span><i class="dot" style="background:#edf4fc;border:1px solid #b8c9dc"></i>예약 가능</span>
+      <span><i class="dot" style="background:#173b60;border:1px solid #102a45"></i>예약 가능</span>
       <span><i class="dot" style="background:#f1f2f4;border:1px solid #d4d8de"></i>예약 확인 (예약 완료)</span>
     </div>
   </div>
@@ -125,8 +156,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <section id="appArea" class="hidden">
   <div class="panel">
     <div class="row between">
-      <div><h2 style="margin-bottom:4px">좌석 예약</h2><div id="welcome" class="muted"></div></div>
+      <div><h2 style="margin-bottom:2px">좌석 예약</h2><div id="welcome" class="muted"></div></div>
       <div class="row">
+        <label class="muted">날짜 <input type="date" id="useDate"></label>
+        <label class="muted">시작 <select id="startTime"></select></label>
+        <label class="muted">종료 <select id="endTime"></select></label>
         <button class="secondary" id="refreshBtn">새로고침</button>
         <button class="secondary" id="myBtn">내 예약</button>
         <button class="secondary" id="adminBtn">관리자</button>
@@ -134,26 +168,22 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
       </div>
     </div>
     <div id="userStatusNotice" class="notice warning hidden"></div>
-    <div class="row" style="margin-top:16px">
-      <label>이용 날짜 <input type="date" id="useDate"></label>
-      <label>시작 시간 <select id="startTime"></select></label>
-      <label>종료 시간 <select id="endTime"></select></label>
-    </div>
     <div class="stats">
-      <div class="stat"><strong id="availableCount">41</strong><span>예약 가능</span></div>
-      <div class="stat"><strong id="occupiedCount">0</strong><span>예약 완료</span></div>
-      <div class="stat"><strong>41</strong><span>전체 좌석</span></div>
+      <div class="stat"><span>예약 가능</span><strong id="availableCount" style="color:#173b60">41</strong></div>
+      <div class="stat"><span>예약 완료</span><strong id="occupiedCount">0</strong></div>
+      <div class="stat"><span>전체 좌석</span><strong>41</strong></div>
     </div>
-    <div class="row between"><h2 style="margin:0">좌석 배치도</h2><span class="muted">좌석을 선택한 뒤 예약하기를 누르세요.</span></div>
-    <div id="seatGrid" class="seat-grid" style="margin-top:13px"></div>
-    <div class="legend">
-      <span><i class="dot" style="background:#edf4fc;border:1px solid #b8c9dc"></i>예약 가능</span>
-      <span><i class="dot" style="background:#f1f2f4;border:1px solid #d4d8de"></i>예약 확인 (예약 완료)</span>
-      <span><i class="dot" style="background:#dff3e6;border:1px solid #39935a"></i>내 예약</span>
-    </div>
-    <div class="row between" style="margin-top:16px">
-      <div id="selectionText" class="muted">선택된 좌석이 없습니다.</div>
-      <button id="reserveBtn" disabled>선택 좌석 예약하기</button>
+    <div id="seatGrid" class="seat-grid"></div>
+    <div class="row between" style="margin-top:10px">
+      <div class="legend" style="margin-top:0">
+        <span><i class="dot" style="background:#173b60;border:1px solid #102a45"></i>예약 가능</span>
+        <span><i class="dot" style="background:#f1f2f4;border:1px solid #d4d8de"></i>예약 확인 (예약 완료)</span>
+        <span><i class="dot" style="background:#dff3e6;border:1px solid #39935a"></i>내 예약</span>
+      </div>
+      <div class="row">
+        <span id="selectionText" class="muted">선택된 좌석이 없습니다.</span>
+        <button id="reserveBtn" disabled>선택 좌석 예약하기</button>
+      </div>
     </div>
     <div id="message" class="notice hidden"></div>
   </div>
@@ -187,7 +217,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <script>
 // =========================================================================
 // [필수 설정] 아래 DB_URL에 본인의 Firebase Realtime Database 주소를 입력하세요.
-// 예시: "https://cheongna14-study-default-rtdb.firebaseio.com" (끝에 / 제외)
+// 예시: "[https://cheongna14-study-default-rtdb.firebaseio.com](https://cheongna14-study-default-rtdb.firebaseio.com)" (끝에 / 제외)
 // =========================================================================
 const DB_URL = "https://hoban-25adc-default-rtdb.asia-southeast1.firebasedatabase.app";
 
@@ -304,7 +334,6 @@ function syncDateInputConstraints() {
   if ($('useDate').value < minAllowedDate) $('useDate').value = minAllowedDate;
 }
 
-// 날짜 및 시간 옵션 초기화 (로그인 전/후 모두 세팅)
 $('useDate').min = today();
 $('useDate').value = today();
 $('previewDate').min = today();
@@ -343,7 +372,6 @@ function getOverlappingBookings(targetDate, startVal, endVal) {
   );
 }
 
-// 로그인 화면 실시간 좌석 현황 렌더링
 function renderPreview() {
   const targetDate = $('previewDate').value;
   const startVal = $('previewStartTime').value;
@@ -363,7 +391,7 @@ function renderPreview() {
       if (seat) {
         alert(`${n}번 좌석은 ${seat.start}~${seat.end} 시간대에 이미 예약되어 있습니다.`);
       } else {
-        alert('좌석 예약을 진행하려면 먼저 위쪽에서 주민 로그인을 해주세요.');
+        alert('좌석 예약을 진행하려면 먼저 왼쪽에서 주민 로그인을 해주세요.');
         $('userName').focus();
       }
     };
@@ -384,7 +412,6 @@ $('previewRefreshBtn').onclick = async () => {
   $('previewRefreshBtn').disabled = false;
 };
 
-// 주민 로그인 / 등록
 $('loginBtn').onclick = async () => {
   const name = $('userName').value.trim(),
         unit = $('unit').value.trim(),
@@ -400,7 +427,7 @@ $('loginBtn').onclick = async () => {
 
   const ok = await syncFromServer();
   $('loginBtn').disabled = false;
-  $('loginBtn').textContent = '주민 로그인 / 계정 등록';
+  $('loginBtn').textContent = '주민 로그인 / 등록';
   if (!ok) { alert('서버에 연결할 수 없습니다. 인터넷 연결 또는 DB 설정을 확인해주세요.'); return; }
 
   const key = (name + '_' + unit).replace(/\s/g, '').toLowerCase();
@@ -416,7 +443,6 @@ $('loginBtn').onclick = async () => {
   }
   current = { key, ...dbCache.users[key] };
 
-  // 로그인 화면에서 조회하던 날짜·시간을 예약 화면에 그대로 이어받기
   $('useDate').value = $('previewDate').value;
   $('startTime').value = $('previewStartTime').value;
   $('endTime').value = $('previewEndTime').value;
@@ -468,7 +494,6 @@ $('refreshBtn').onclick = async () => {
   $('refreshBtn').disabled = false;
 };
 
-// 로그인 후 예약 화면 좌석 배치도 렌더링
 function render() {
   syncDateInputConstraints();
   selected = null;
@@ -706,7 +731,6 @@ $('exportBtn').onclick = () => {
   URL.revokeObjectURL(a.href);
 };
 
-// 초기 로드 시 서버 동기화 후 로그인 전 좌석 배치도 렌더링
 (async () => {
   await syncFromServer();
   renderPreview();
