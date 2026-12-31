@@ -163,7 +163,6 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:6px 12px 10px
         <label class="muted">종료 <select id="endTime"></select></label>
         <button class="secondary" id="refreshBtn">새로고침</button>
         <button class="secondary" id="myBtn">내 예약</button>
-        <button class="secondary" id="adminBtn">관리자</button>
         <button class="secondary" id="logoutBtn">로그아웃</button>
       </div>
     </div>
@@ -195,11 +194,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:6px 12px 10px
 
   <section id="adminPanel" class="panel hidden">
     <div class="row between"><h2>관리자 페이지</h2><button class="secondary" id="closeAdmin">닫기</button></div>
-    <div id="adminLogin">
-      <p class="muted">관리자 비밀번호를 입력하세요. 초기 비밀번호: <b>admin1234</b> (운영 전 반드시 변경하세요.)</p>
-      <div class="row"><input id="adminPassword" type="password" placeholder="관리자 비밀번호"><button id="adminLoginBtn">확인</button></div>
-    </div>
-    <div id="adminContent" class="hidden">
+    <div id="adminContent">
       <div class="row" style="margin-bottom:10px">
         <input id="newAdminPw" type="password" placeholder="새 관리자 비밀번호 (8자 이상)">
         <button class="secondary" id="changePwBtn">비밀번호 변경</button>
@@ -217,7 +212,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:6px 12px 10px
 <script>
 // =========================================================================
 // [필수 설정] 아래 DB_URL에 본인의 Firebase Realtime Database 주소를 입력하세요.
-// 예시: "[https://cheongna14-study-default-rtdb.firebaseio.com](https://cheongna14-study-default-rtdb.firebaseio.com)" (끝에 / 제외)
+// 예시: "https://cheongna14-study-default-rtdb.firebaseio.com" (끝에 / 제외)
 // =========================================================================
 const DB_URL = "https://hoban-25adc-default-rtdb.asia-southeast1.firebasedatabase.app";
 
@@ -327,11 +322,10 @@ function checkUserEligibility(targetDate) {
 
 function syncDateInputConstraints() {
   const currentToday = today();
-  const info = getUserNextAvailableDate();
-  let minAllowedDate = currentToday;
-  if (info && info.nextAvailableDate > minAllowedDate) minAllowedDate = info.nextAvailableDate;
-  $('useDate').min = minAllowedDate;
-  if ($('useDate').value < minAllowedDate) $('useDate').value = minAllowedDate;
+  $('useDate').min = currentToday;
+  if (!$('useDate').value || $('useDate').value < currentToday) {
+    $('useDate').value = currentToday;
+  }
 }
 
 $('useDate').min = today();
@@ -443,9 +437,20 @@ $('loginBtn').onclick = async () => {
   }
   current = { key, ...dbCache.users[key] };
 
-  $('useDate').value = $('previewDate').value;
-  $('startTime').value = $('previewStartTime').value;
-  $('endTime').value = $('previewEndTime').value;
+  // 미리보기에서 보던 날짜/시간을 유지하되, 현재 진행 중인 본인 예약이 있다면 해당 날짜·시간으로 바로 조회
+  const activeMine = getBookingsList()
+    .filter(b => b.userKey === current.key && b.status !== 'cancelled' && b.date >= today())
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+
+  if (activeMine) {
+    $('useDate').value = activeMine.date;
+    $('startTime').value = activeMine.start;
+    $('endTime').value = activeMine.end;
+  } else {
+    $('useDate').value = $('previewDate').value;
+    $('startTime').value = $('previewStartTime').value;
+    $('endTime').value = $('previewEndTime').value;
+  }
 
   enterApp(false);
 };
@@ -457,8 +462,11 @@ function enterApp(asAdmin) {
   if (asAdmin) {
     adminOK = true;
     $('adminPanel').classList.remove('hidden');
-    $('adminLogin').classList.add('hidden');
-    $('adminContent').classList.remove('hidden');
+    $('myBtn').classList.add('hidden');
+  } else {
+    adminOK = false;
+    $('adminPanel').classList.add('hidden');
+    $('myBtn').classList.remove('hidden');
   }
   syncDateInputConstraints();
   render();
@@ -515,6 +523,7 @@ function render() {
     const seat = occupiedList.find(b => b.seat === n);
     const mine = seat && seat.userKey === current.key;
     const btn = document.createElement('button');
+    btn.type = 'button';
     btn.className = 'seat' + (seat ? ' occupied' : '') + (mine ? ' mine' : '');
     btn.innerHTML = seat
       ? `<b>${String(n).padStart(2, '0')}번</b><small>${mine ? '내 예약' : '예약 확인'}</small><span class="sub-time">${seat.start}~${seat.end}</span>`
@@ -528,6 +537,14 @@ function render() {
         btn.classList.add('selected');
         $('selectionText').textContent = `${n}번 좌석 선택됨 · ${$('startTime').value}~${$('endTime').value}`;
         $('reserveBtn').disabled = false;
+      };
+    } else {
+      btn.onclick = () => {
+        if (mine) {
+          alert(`회원님(${current.name}님)이 ${seat.start}~${seat.end} 시간대로 예약하신 ${n}번 좌석입니다.`);
+        } else {
+          alert(`${n}번 좌석은 ${seat.start}~${seat.end} 시간대에 이미 예약되어 있습니다.`);
+        }
       };
     }
     $('seatGrid').append(btn);
@@ -645,30 +662,7 @@ window.cancelBookingByAdmin = async id => {
   renderAdmin();
 };
 
-$('adminBtn').onclick = () => {
-  $('adminPanel').classList.remove('hidden');
-  if (adminOK) {
-    $('adminLogin').classList.add('hidden');
-    $('adminContent').classList.remove('hidden');
-    renderAdmin();
-  } else {
-    $('adminLogin').classList.remove('hidden');
-    $('adminContent').classList.add('hidden');
-  }
-};
 $('closeAdmin').onclick = () => $('adminPanel').classList.add('hidden');
-
-$('adminLoginBtn').onclick = async () => {
-  await syncFromServer();
-  if ($('adminPassword').value === dbCache.adminPw) {
-    adminOK = true;
-    $('adminLogin').classList.add('hidden');
-    $('adminContent').classList.remove('hidden');
-    renderAdmin();
-  } else {
-    alert('비밀번호가 올바르지 않습니다.');
-  }
-};
 
 function renderAdmin() {
   if (!adminOK) return;
