@@ -51,6 +51,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .success{background:var(--green)}
 .error{background:var(--red);color:#8f2424}
 
+/* 오픈 카운트다운 배너 */
+.countdown-box{background:linear-gradient(135deg,#173b60,#23568c);color:#fff;border-radius:9px;padding:10px 12px;margin:0 0 10px;text-align:center}
+.countdown-box .cd-title{font-size:11.5px;color:#dceafa;margin-bottom:3px}
+.countdown-box .cd-timer{font-size:22px;font-weight:700;letter-spacing:1px;font-variant-numeric:tabular-nums;color:#facc15}
+.countdown-box .cd-sub{font-size:11px;color:#dceafa;margin-top:3px}
+
 /* 로그인 영역 좌우 2단 배치 */
 #loginArea{display:grid;grid-template-columns:340px 1fr;gap:14px;align-items:stretch}
 #loginBox{width:100%;margin:0;display:flex;flex-direction:column;justify-content:space-between}
@@ -95,7 +101,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:6px 12px 10px
 <header>
   <div>
     <h1>청라14단지호반베르디움아파트 독서실</h1>
-    <p>주민 전용 좌석 예약 시스템 · 전체 41석</p>
+    <p>주민 전용 좌석 예약 시스템 · 전체 41석 (매일 09:30 ~ 17:30 운영)</p>
   </div>
   <div class="sync-bar"><span id="syncDot" class="sync-dot"></span><span id="syncStatus">서버 연결 확인 중...</span></div>
 </header>
@@ -106,6 +112,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:6px 12px 10px
   <div id="loginBox" class="panel">
     <div>
       <h2>주민 로그인</h2>
+      <div id="countdownBox" class="countdown-box hidden">
+        <div class="cd-title">오전 09:30 오픈까지 남은 시간</div>
+        <div id="countdownTimer" class="cd-timer">00:00:00</div>
+        <div class="cd-sub">매일 09:30 ~ 17:30 사이에 주민 로그인 및 예약이 가능합니다.</div>
+      </div>
+      <div id="closedNotice" class="notice error hidden">
+        현재 예약 접수 운영 시간(<b>09:30 ~ 17:30</b>)이 아닙니다.<br>오전 08:00부터 오픈 카운트다운이 시작됩니다.
+      </div>
       <p class="muted" style="margin:0 0 8px;line-height:1.4">최초 이용 시 정보를 입력해 계정을 등록하고, 이후 같은 정보로 로그인하세요.</p>
       <div class="formgrid">
         <div><label for="userName">이름</label><input id="userName" placeholder="홍길동" autocomplete="name"></div>
@@ -130,7 +144,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:6px 12px 10px
       <div class="row between">
         <div>
           <h2 style="margin-bottom:2px">실시간 좌석 현황</h2>
-          <span class="muted">로그인 전에도 날짜·시간별 좌석 상태를 확인할 수 있습니다. (예약은 좌측 로그인 후 가능)</span>
+          <span class="muted">로그인 전에도 날짜·시간별 좌석 상태를 확인할 수 있습니다. (예약은 09:30~17:30 좌측 로그인 후 가능)</span>
         </div>
         <div class="row" style="gap:8px">
           <label class="muted">날짜 <input type="date" id="previewDate"></label>
@@ -216,6 +230,17 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:6px 12px 10px
 // =========================================================================
 const DB_URL = "https://hoban-25adc-default-rtdb.asia-southeast1.firebasedatabase.app";
 
+// 운영 시간 설정:
+// - 08:00:00 ~ 09:29:59 : 오픈 카운트다운 표시 & 로그인 비활성화
+// - 09:30:00 ~ 17:30:00 : 주민 로그인/예약 오픈 (활성화)
+// - 그 외 시간(17:30:01 ~ 다음날 07:59:59) : 비활성화
+const COUNTDOWN_START_HOUR = 8;
+const COUNTDOWN_START_MINUTE = 0;
+const OPEN_HOUR = 9;
+const OPEN_MINUTE = 30;
+const CLOSE_HOUR = 17;
+const CLOSE_MINUTE = 30;
+
 const $ = id => document.getElementById(id);
 const today = () => {
   const d = new Date();
@@ -223,7 +248,73 @@ const today = () => {
 };
 
 let dbCache = { users: {}, bookings: {}, adminPw: 'admin1234' };
-let current = null, selected = null, adminOK = false;
+let current = null, selected = null, adminOK = false, isLoginChecking = false;
+
+function getOpenStatus() {
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  const countdownStart = new Date(y, m, d, COUNTDOWN_START_HOUR, COUNTDOWN_START_MINUTE, 0, 0);
+  const openTime = new Date(y, m, d, OPEN_HOUR, OPEN_MINUTE, 0, 0);
+  const closeTime = new Date(y, m, d, CLOSE_HOUR, CLOSE_MINUTE, 0, 999);
+
+  if (now >= countdownStart && now < openTime) {
+    return {
+      state: 'countdown',
+      isOpen: false,
+      diffMs: openTime.getTime() - now.getTime()
+    };
+  }
+  if (now >= openTime && now <= closeTime) {
+    return {
+      state: 'open',
+      isOpen: true,
+      diffMs: 0
+    };
+  }
+  return {
+    state: 'closed',
+    isOpen: false,
+    diffMs: 0
+  };
+}
+
+function formatCountdown(ms) {
+  const totalSec = Math.ceil(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function updateOpenCountdown() {
+  const status = getOpenStatus();
+  const box = $('countdownBox');
+  const closedNotice = $('closedNotice');
+  const loginBtn = $('loginBtn');
+
+  if (status.state === 'countdown') {
+    box.classList.remove('hidden');
+    closedNotice.classList.add('hidden');
+    $('countdownTimer').textContent = formatCountdown(status.diffMs);
+    loginBtn.disabled = true;
+    loginBtn.textContent = '09:30 오픈 대기 중';
+  } else if (status.state === 'open') {
+    box.classList.add('hidden');
+    closedNotice.classList.add('hidden');
+    if (!isLoginChecking) {
+      loginBtn.disabled = false;
+      loginBtn.textContent = '주민 로그인 / 등록';
+    }
+  } else {
+    box.classList.add('hidden');
+    closedNotice.classList.remove('hidden');
+    loginBtn.disabled = true;
+    loginBtn.textContent = '운영 종료 (09:30~17:30)';
+  }
+}
+
+updateOpenCountdown();
+setInterval(updateOpenCountdown, 250);
 
 function isConfigured() {
   return DB_URL && DB_URL.startsWith("https://") && !DB_URL.includes("여기에_");
@@ -384,6 +475,8 @@ function renderPreview() {
     btn.onclick = () => {
       if (seat) {
         alert(`${n}번 좌석은 ${seat.start}~${seat.end} 시간대에 이미 예약되어 있습니다.`);
+      } else if (!getOpenStatus().isOpen) {
+        alert('주민 로그인 및 예약 가능 시간은 매일 오전 09:30 ~ 오후 17:30입니다.');
       } else {
         alert('좌석 예약을 진행하려면 먼저 왼쪽에서 주민 로그인을 해주세요.');
         $('userName').focus();
@@ -407,6 +500,12 @@ $('previewRefreshBtn').onclick = async () => {
 };
 
 $('loginBtn').onclick = async () => {
+  if (!getOpenStatus().isOpen) {
+    alert('주민 로그인 및 예약 가능 시간은 매일 오전 09시 30분 ~ 오후 17시 30분입니다.');
+    updateOpenCountdown();
+    return;
+  }
+
   const name = $('userName').value.trim(),
         unit = $('unit').value.trim(),
         phone = formatPhone($('phone').value.trim()),
@@ -416,12 +515,13 @@ $('loginBtn').onclick = async () => {
   if (!/^01[016789]-\d{3,4}-\d{4}$/.test(phone)) { alert('올바른 휴대폰 번호 형식(예: 010-1234-5678)으로 입력하세요.'); return; }
   if (pw.length < 6) { alert('비밀번호는 6자 이상 입력하세요.'); return; }
 
+  isLoginChecking = true;
   $('loginBtn').disabled = true;
   $('loginBtn').textContent = '확인 중...';
 
   const ok = await syncFromServer();
-  $('loginBtn').disabled = false;
-  $('loginBtn').textContent = '주민 로그인 / 등록';
+  isLoginChecking = false;
+  updateOpenCountdown();
   if (!ok) { alert('서버에 연결할 수 없습니다. 인터넷 연결 또는 DB 설정을 확인해주세요.'); return; }
 
   const key = (name + '_' + unit).replace(/\s/g, '').toLowerCase();
@@ -437,7 +537,6 @@ $('loginBtn').onclick = async () => {
   }
   current = { key, ...dbCache.users[key] };
 
-  // 미리보기에서 보던 날짜/시간을 유지하되, 현재 진행 중인 본인 예약이 있다면 해당 날짜·시간으로 바로 조회
   const activeMine = getBookingsList()
     .filter(b => b.userKey === current.key && b.status !== 'cancelled' && b.date >= today())
     .sort((a, b) => a.date.localeCompare(b.date))[0];
@@ -472,6 +571,7 @@ function enterApp(asAdmin) {
   render();
 }
 
+// 관리자는 카운트다운 및 운영 시간과 무관하게 상시 로그인 가능
 $('adminEntryBtn').onclick = async () => {
   await syncFromServer();
   const pw = prompt('관리자 비밀번호를 입력하세요.');
@@ -490,6 +590,7 @@ $('logoutBtn').onclick = async () => {
   $('adminPanel').classList.add('hidden');
   $('useDate').min = today();
   $('useDate').value = today();
+  updateOpenCountdown();
   await syncFromServer();
   renderPreview();
 };
